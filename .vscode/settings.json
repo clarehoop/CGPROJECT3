@@ -1,0 +1,8 @@
+{
+  "liveServer.settings.port": 8000,
+  "liveServer.settings.root": "/",
+  "files.associations": {
+    "*.vert": "glsl",
+    "*.frag": "glsl"
+  }
+}
