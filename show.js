@@ -22,12 +22,13 @@
 //   [CHANGED] compiling every shader once + swapping with useProgram is how
 //            the starter's createProgram / getUniforms helpers are used,
 //            just with 5 programs instead of 1
-//   [NEW]    the beat clock, scenes, mouse flashlight, keys
+//   [NEW]    the beat clock, scenes, the chrome texture changing per scene,
+//            mouse flashlight, keys
 //   [HELP]   I asked claude how to get the bass out of a song with the web
 //            audio api (an AnalyserNode) and how to load an uploaded song
 // =====================================================================
 
-import { createProgram, getUniforms, loadText } from './helpers.js';
+import { createProgram, getUniforms, loadText, loadImage, createTexture } from './helpers.js';
 import { buildTowerFromSTL, TOWER_HEIGHT } from './tower.js';
 import { state, setState, getLevel } from './ui.js';
 
@@ -35,13 +36,17 @@ const { mat4 } = glMatrix;
 
 
 // THE SCENES - in order
+//   chrome = how much of the chrome texture shows (0 = plain concrete, 1 = all chrome)
+//   flow   = how fast the texture slides up the tower (texture widths per beat)
+// so the texturing changes along with the lighting every scene
 export const SCENES = [
-  { name: 'Floodlights',            effect: 'flood',     colors: ['#ff3d7f', '#3dd6ff', '#ffd23d'] },
-  { name: 'Split lights + scanner', effect: 'scan',      colors: ['#ff2e4d', '#2e7bff', '#ffffff'] },
-  { name: 'Growing territory',      effect: 'territory', colors: ['#ff4fd8', '#41f0c0', '#ffe14f'] },
-  { name: 'Growing wireframe',      effect: 'wireframe', colors: ['#7a5cff', '#00f0ff', '#ff3df2'] },
-  { name: 'Ripple',                 effect: 'ripple',    colors: ['#ff7a18', '#af002d', '#ffd200'] },
+  { name: 'Floodlights',            effect: 'flood',     colors: ['#ff3d7f', '#3dd6ff', '#ffd23d'], chrome: 0.0, flow: 0.0 },
+  { name: 'Split lights + scanner', effect: 'scan',      colors: ['#ff2e4d', '#2e7bff', '#ffffff'], chrome: 0.9, flow: 0.03 },
+  { name: 'Growing territory',      effect: 'territory', colors: ['#ff4fd8', '#41f0c0', '#ffe14f'], chrome: 0.5, flow: 0.0 },
+  { name: 'Growing wireframe',      effect: 'wireframe', colors: ['#7a5cff', '#00f0ff', '#ff3df2'], chrome: 1.0, flow: 0.06 },
+  { name: 'Ripple',                 effect: 'ripple',    colors: ['#ff7a18', '#af002d', '#ffd200'], chrome: 0.7, flow: 0.02 },
 ];
+const CHROME_TEXTURE = 'models/chrome.jpg';
 const BEATS_PER_SCENE = 16;
 
 // songs for the song menu. put the file in audio/ and add a line like:
@@ -57,6 +62,7 @@ const UNIFORM_NAMES = [
   'uTime', 'uBeats', 'uBeat', 'uEnergy', 'uFlash',
   'uColorA', 'uColorB', 'uColorC', 'uCameraPosition',
   'uMouse', 'uMouseOn', 'uMouseRadius', 'uTowerHeight',
+  'uTexture', 'uTextureAmount', 'uTextureScroll',
 ];
 
 
@@ -65,6 +71,9 @@ let gl;
 let camera;
 const programs = {};      // effect name -> { program, uniforms }
 let tower;                // { vao, vertexCount }
+let chromeTexture;        // [NEW] the liquid chrome image
+let textureAmount = 0;    // how much chrome shows right now (fades toward the scene's amount)
+let textureScroll = 0;    // how far the texture has slid up
 // slide the tower down so its middle is at (0,0,0) where the camera looks
 const modelMatrix = mat4.fromTranslation(mat4.create(), [0, -TOWER_HEIGHT / 2, 0]);
 
@@ -90,8 +99,9 @@ export async function initShow(glContext, orbitCamera) {
 
   // load the tower + all the shader files at the same time
   const effectNames = SCENES.map((scene) => scene.effect);
-  const [stlBuffer, vertexSource, commonSource, ...effectSources] = await Promise.all([
+  const [stlBuffer, chromeImage, vertexSource, commonSource, ...effectSources] = await Promise.all([
     loadBinary('models/crosley_tower.stl'),
+    loadImage(CHROME_TEXTURE),
     loadText('shaders/show/show.vert'),
     loadText('shaders/show/common.glsl'),
     ...effectNames.map((name) => loadText(`shaders/show/${name}.frag`)),
@@ -106,6 +116,7 @@ export async function initShow(glContext, orbitCamera) {
   });
 
   tower = uploadTower(buildTowerFromSTL(stlBuffer));
+  chromeTexture = createTexture(gl, chromeImage);
   hookUpControls();
 }
 
@@ -184,6 +195,13 @@ export function drawShow(view, projection, seconds) {
 
   const scene = SCENES[sceneIndex];
   const { program, uniforms } = programs[scene.effect];
+
+  // [NEW] texturing changes with the scene: fade the chrome toward this
+  // scene's amount (over about a second) and slide it on the beat.
+  // the "chrome texture" switch (or the T key) turns it off
+  const targetAmount = state.showTexture ? scene.chrome : 0;
+  textureAmount += (targetAmount - textureAmount) * Math.min(1, dt * 2);
+  if (playing) textureScroll = (textureScroll + dt * (state.bpm / 60) * scene.flow) % 1;
   gl.useProgram(program);
 
   gl.clearColor(...NIGHT_SKY);
@@ -206,6 +224,13 @@ export function drawShow(view, projection, seconds) {
   gl.uniform1f(uniforms.uMouseOn, mouse.on && state.flashlight ? 1 : 0);
   gl.uniform1f(uniforms.uMouseRadius, gl.canvas.height * 0.12);
   gl.uniform1f(uniforms.uTowerHeight, TOWER_HEIGHT);
+
+  // the chrome texture on texture unit 0
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, chromeTexture);
+  gl.uniform1i(uniforms.uTexture, 0);
+  gl.uniform1f(uniforms.uTextureAmount, textureAmount);
+  gl.uniform2f(uniforms.uTextureScroll, 0, -textureScroll); // minus = flows upward
 
   // no index buffer since no vertices are shared (see tower.js), so drawArrays
   gl.bindVertexArray(tower.vao);
@@ -311,6 +336,8 @@ function hookUpControls() {
       setState({ showScene: 'auto' });
     } else if (e.key === 'f' || e.key === 'F') {
       flash = 1;
+    } else if (e.key === 't' || e.key === 'T') {
+      setState({ showTexture: !state.showTexture }); // chrome texture on / off
     }
   });
 

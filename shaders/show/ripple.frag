@@ -30,6 +30,7 @@ void main() {
   }
 
   color *= facing() * (0.7 + 0.6 * uBeat);              // pulse on the beat
+  color *= chromeSheen();                               // the chrome texture shows through
   if (isPart(PART_GROUND)) color *= 0.3;
 
   fragColor = vec4(finish(color), 1.0);

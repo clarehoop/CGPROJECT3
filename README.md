@@ -14,7 +14,7 @@ Run it [here](https://cg-blink.vercel.app/)
 | Level 0 | The starter: a model (Spot, Blub or the teapot) with its texture, no lighting | Loading an OBJ, VAOs, texture mapping, orbit camera |
 | Level 1 / 2 | Ambient, a directional light, up to 3 point lights and a spotlight, with sliders for every light, the material and the textures | Phong and Blinn-Phong lighting, light falloff, spotlight cone, material shininess, blending two textures, uploaded textures |
 | Level 3 | Four unusual shaders you can swap between, each with its own controls: paint the dark, nearest corner, barycentric bands, split lights | One program per effect, compiled on load and swapped with `useProgram`; barycentric coordinates, flat varyings, an extra vertex attribute buffer |
-| Level 4 | A light show on Crosley Tower timed to a beat clock (or a song): floodlights, split lights + scanner, growing territory, growing wireframe, ripple. Mouse flashlight, click to flash, keys to switch scenes | Projection mapping in shaders, barycentric effects, Web Audio bass detection, STL loading |
+| Level 4 | A light show on Crosley Tower timed to a beat clock (or a song): floodlights, split lights + scanner, growing territory, growing wireframe, ripple. A liquid chrome texture fades in and flows up the tower differently in each scene. Mouse flashlight, click to flash, keys to switch scenes, T toggles the texture | Projection mapping in shaders, barycentric effects, texture mapping with generated texture coordinates and scrolling, Web Audio bass detection, STL loading |
 
 ## Files
 

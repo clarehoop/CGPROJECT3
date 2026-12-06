@@ -57,7 +57,7 @@ export const DEFAULTS = {
   lineColor: '#00e5ff', lineWidth: 0.06, ringColor: '#ffcc00', ringCount: 3, moveRings: true,
   splitMode: '0', splitColorA: '#ff3b6b', splitColorB: '#3bb8ff',
   // level 4 show
-  showScene: 'auto', bpm: 120, flashlight: true, showOrbit: true,
+  showScene: 'auto', bpm: 120, flashlight: true, showOrbit: true, showTexture: true,
 };
 POINT_DEFAULTS.forEach((p, i) => {
   DEFAULTS[`point${i}Color`] = p.color;
@@ -136,7 +136,7 @@ const LEVELS = {
       <ul>
         <li><b>Move the mouse</b> over the building: flashlight</li>
         <li><b>Click</b>: flash + shuffle the colors</li>
-        <li><b>Space</b>: play / pause · <b>1–5</b>: jump to a scene · <b>A</b>: auto · <b>F</b>: flash</li>
+        <li><b>Space</b>: play / pause · <b>1–5</b>: jump to a scene · <b>A</b>: auto · <b>F</b>: flash · <b>T</b>: chrome texture on / off</li>
         <li>Pick a <b>song</b> (or upload one) in Controls and the bass drives the lights</li>
       </ul>`,
   },
@@ -289,7 +289,7 @@ document.getElementById('reset-lighting').addEventListener('click', () => {
 });
 const LEVEL_3_AND_4_KEYS = ['weirdEffect', 'weirdLightAngle', 'weirdLightSpin', 'darkColor', 'darkThreshold',
   'cornerColors', 'sharpness', 'lineColor', 'lineWidth', 'ringColor', 'ringCount', 'moveRings',
-  'splitMode', 'splitColorA', 'splitColorB', 'showScene', 'bpm', 'flashlight', 'showOrbit'];
+  'splitMode', 'splitColorA', 'splitColorB', 'showScene', 'bpm', 'flashlight', 'showOrbit', 'showTexture'];
 
 // show / hide the controls card
 const controlsToggle = document.getElementById('toggle-controls');

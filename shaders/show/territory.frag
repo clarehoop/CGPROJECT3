@@ -33,6 +33,7 @@ void main() {
   }
 
   color *= facing() * (0.75 + 0.5 * uBeat);     // pulse on the beat
+  color *= chromeSheen();                       // the chrome texture shows through
   if (isPart(PART_GROUND)) color *= 0.3;
   if (isPart(PART_SLOT)) color *= 0.6;          // the slots are set back so darker
 

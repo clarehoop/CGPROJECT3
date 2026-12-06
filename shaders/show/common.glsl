@@ -8,7 +8,7 @@
 // what's in this file:
 //   inputs from show.vert + uniforms every effect can use
 //   which part of the building a pixel is on
-//   colors - concrete, the scene palette, a color for each corner
+//   colors - concrete + the chrome texture, the scene palette, a color for each corner
 //   lighting - simple class-style shading + 3 colored floodlights
 //   finish() - glowing eyes, mouse flashlight, flash
 // =====================================================================
@@ -37,6 +37,9 @@ uniform vec2 uMouse;        // mouse in canvas pixels (y = 0 at the bottom like 
 uniform float uMouseOn;     // 0 or 1
 uniform float uMouseRadius; // flashlight size in pixels
 uniform float uTowerHeight;
+uniform sampler2D uTexture;    // [NEW] the liquid chrome texture (models/chrome.jpg)
+uniform float uTextureAmount;  // 0 = plain concrete, 1 = all chrome (changes per scene)
+uniform vec2 uTextureScroll;   // slides the texture up the tower with the beat
 
 out vec4 fragColor;
 
@@ -56,13 +59,30 @@ bool isPart(float part) { return abs(vFlags.x - part) < 0.5; }
 
 // COLORS
 
-// plain concrete color of each part before any light hits it
+// [NEW] the chrome texture on the tower. tower.js gives every vertex a
+// texture coordinate (u = x + z around the building, v = height), the 0.6
+// makes the image bigger, and the scroll makes it flow like liquid metal
+vec3 chrome() {
+  return texture(uTexture, vTexCoord * 0.6 + uTextureScroll).rgb;
+}
+
+// the color of each part before any light hits it: plain concrete, blended
+// toward the chrome texture by uTextureAmount (the plaza + the round holes
+// stay plain)
 vec3 concrete() {
   if (isPart(PART_GROUND)) return vec3(0.10, 0.11, 0.12);
   if (isPart(PART_EYE)) return vec3(0.02);
-  if (isPart(PART_SLOT)) return vec3(0.34);
-  if (isPart(PART_FIN)) return vec3(0.50);
-  return vec3(0.66, 0.65, 0.62);
+  vec3 plain = vec3(0.66, 0.65, 0.62);
+  if (isPart(PART_SLOT)) plain = vec3(0.34);
+  if (isPart(PART_FIN)) plain = vec3(0.50);
+  return mix(plain, chrome() * 1.1, uTextureAmount);
+}
+
+// for the scenes that use palette colors instead of concrete(): multiplying
+// by the texture gives the colors a shiny metal look
+vec3 chromeSheen() {
+  if (isPart(PART_GROUND) || isPart(PART_EYE)) return vec3(1.0);
+  return mix(vec3(1.0), chrome() * 1.5, uTextureAmount);
 }
 
 // 0 at the bottom of the tower, 1 at the top

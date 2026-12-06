@@ -60,8 +60,11 @@ void main() {
   vec3 c1 = cornerColor(vCornerUV1, vCornerIds.y);
   vec3 c2 = cornerColor(vCornerUV2, vCornerIds.z);
 
-  // sharpened weights: the biggest one takes over as sharpness goes up
-  vec3 w = pow(vBary, vec3(uSharpness));
+  // sharpened weights (rule 2 in the class example): the biggest one takes
+  // over as sharpness goes up. max(.., 0.0) like the class code since right
+  // on an edge a weight can round to a tiny bit below 0, and pow() of a
+  // negative number isn't defined
+  vec3 w = pow(max(vBary, 0.0), vec3(uSharpness));
   w /= (w.x + w.y + w.z);
   vec3 surfaceColor = w.x * c0 + w.y * c1 + w.z * c2;
 
