@@ -5,7 +5,7 @@ ending in a BLINK-style light show on Crosley Tower. CS 5160 Project 3.
 
 ## Running it
 
-Run it here
+Run it [here](https://cg-blink.vercel.app/)
 
 ## Levels (tabs on the left of the page)
 
