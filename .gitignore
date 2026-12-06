@@ -2,6 +2,5 @@
 .idea/
 node_modules/
 
-# keep big recordings out of the repo (link the video instead)
 docs/video/
 *.mov

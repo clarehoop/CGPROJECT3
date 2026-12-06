@@ -1,5 +1,4 @@
 // helpers.js — PROVIDED. Small WebGL utilities and an orbit camera.
-// You may read this file, but you should not need to change it.
 //
 // gl-matrix is loaded by a plain <script> tag in index.html, which creates the
 // global `glMatrix` before any module (like this one) runs.

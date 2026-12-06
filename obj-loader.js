@@ -1,4 +1,4 @@
-// obj-loader.js — PROVIDED. You may read this file, but you should not need to change it.
+// obj-loader.js — PROVIDED. 
 //
 // Turns the text of a Wavefront OBJ file into flat typed arrays that WebGL can draw:
 //
