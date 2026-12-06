@@ -86,8 +86,8 @@ const LEVELS = {
   '0': {
     tab: 'Level 0',
     info: `<h2>Level 0: welcome</h2>
-      <p>A light, color and texture show on a 3D model, written with WebGL2 shaders
-        (no three.js). This level is the starter: the texture only, no lighting.</p>
+      <p>A light, color, and texture show on a 3D model, written with WebGL2 shaders
+        (no three.js). This level is  texture only, no lighting.</p>
       <ul>
         <li><b>Drag</b> to orbit around the model</li>
         <li><b>Shift-drag</b> or <b>right-drag</b> to pan</li>
@@ -96,7 +96,7 @@ const LEVELS = {
       </ul>`,
   },
   '1': {
-    badge: '1·2',
+    badge: '1/2',
     tab: 'Level 1 / 2',
     info: `<h2>Level 1 / 2: lights, material, texture</h2>
       <p>Blinn-Phong lighting in the fragment shader:</p>
@@ -114,8 +114,7 @@ const LEVELS = {
   '3': {
     tab: 'Level 3',
     info: `<h2>Level 3: make it weird</h2>
-      <p>Four unusual fragment shaders. Each one is its own program, compiled when
-        the page loads and swapped in with <code>useProgram</code>. Pick one in
+      <p>Four different fragment shaders. Pick one in
         Controls and play with its settings:</p>
       <ul>
         <li><b>Paint the dark</b>: pixels darker than a cutoff get your color</li>
