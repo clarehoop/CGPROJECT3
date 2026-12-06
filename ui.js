@@ -84,7 +84,7 @@ const MATERIAL_KEYS = ['diffuse', 'specular', 'shininess', 'metallic'];
 
 const LEVELS = {
   '0': {
-    tab: 'Level 0 · Start here',
+    tab: 'Level 0',
     info: `<h2>Level 0: welcome</h2>
       <p>A light, color and texture show on a 3D model, written with WebGL2 shaders
         (no three.js). This level is the starter: the texture only, no lighting.</p>
@@ -97,8 +97,8 @@ const LEVELS = {
   },
   '1': {
     badge: '1·2',
-    tab: 'Level 1 + 2 · Lights, material, texture',
-    info: `<h2>Level 1 + 2: lights, material, texture</h2>
+    tab: 'Level 1 / 2',
+    info: `<h2>Level 1 / 2: lights, material, texture</h2>
       <p>Blinn-Phong lighting in the fragment shader:</p>
       <ul>
         <li><b>Ambient</b>: a little light everywhere so shadows aren't black</li>
@@ -112,7 +112,7 @@ const LEVELS = {
         where the lights are.</p>`,
   },
   '3': {
-    tab: 'Level 3 · Make it weird',
+    tab: 'Level 3',
     info: `<h2>Level 3: make it weird</h2>
       <p>Four unusual fragment shaders. Each one is its own program, compiled when
         the page loads and swapped in with <code>useProgram</code>. Pick one in
@@ -128,7 +128,7 @@ const LEVELS = {
       </ul>`,
   },
   '4': {
-    tab: 'Level 4 · The light party',
+    tab: 'Level 4',
     info: `<h2>Level 4: the light party</h2>
       <p>A BLINK-style projection-mapped show on a brutalist tower (after
         Crosley Tower at UC). Each scene is its own fragment shader, swapped
@@ -170,9 +170,8 @@ for (const key of LEVEL_ORDER) {
   const cfg = LEVELS[key];
   const btn = document.createElement('button');
   btn.type = 'button';
-  // "Level 3 · Make it weird" -> badge "3", title "Level 3", subtitle "Make it weird"
-  const [title, subtitle] = cfg.tab.split(' · ');
-  btn.innerHTML = `<span class="badge">${cfg.badge ?? key}</span><span class="label"><b>${title}</b><small>${subtitle}</small></span>`;
+  // badge (the little number) + the level name
+  btn.innerHTML = `<span class="badge">${cfg.badge ?? key}</span><span class="label"><b>${cfg.tab}</b></span>`;
   btn.dataset.level = key;
   btn.addEventListener('click', () => setLevel(key));
   tabs.appendChild(btn);

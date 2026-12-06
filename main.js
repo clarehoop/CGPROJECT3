@@ -88,7 +88,6 @@ let markers;         // [NEW] { vao, buffer, data } for the light dots
 let camera;          // OrbitCamera from helpers.js
 let currentModel = null; // what render() draws: { vao, indexCount, texture, hasUVs, buffers }
 let latestLoadId = 0;    // see loadModel()
-let modelStatus = '';    // [NEW] the model's info line, put back after level 4
 const textures = {};     // [NEW] extra textures by name: bricks, heat, checker, stripes, upload
 
 
@@ -152,7 +151,7 @@ async function main() {
     if (level === '4') enterShow();
     else if (previousLevel === '4') {
       leaveShow();
-      setStatus(modelStatus);
+      setStatus(''); // clear level 4's scene name
     }
     previousLevel = level;
   });
@@ -207,10 +206,7 @@ async function loadModel(name) {
   currentModel = newModel;
   camera.reset();
 
-  const triangles = mesh.indices.length / 3;
-  const vertices = mesh.positions.length / 3;
-  modelStatus = `${name}: ${triangles.toLocaleString()} triangles, ${vertices.toLocaleString()} vertices`;
-  if (getLevel() !== '4') setStatus(modelStatus);
+  if (getLevel() !== '4') setStatus(''); // done loading, hide the label
 }
 
 // copy the mesh + texture onto the gpu
