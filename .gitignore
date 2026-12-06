@@ -1,7 +1,7 @@
 .DS_Store
 .idea/
 node_modules/
-.claude/settings.local.json
+
 # keep big recordings out of the repo (link the video instead)
 docs/video/
 *.mov

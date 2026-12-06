@@ -1,55 +1,365 @@
 <!doctype html>
+<!--
+  code sources
+  [REUSED] from the Project 3 starter (blink-p3-sample): the <canvas id="canvas">,
+    the model dropdown, the reset view button, the #status and #error boxes,
+    and the script tags (gl-matrix first, then main.js as a module)
+  [REUSED] from my Project 2 (Cube World): the page layout - frosted header,
+    level menu on the left, the 3d view in a rounded card, side panel with
+    level info + a show/hide controls card, all styled by style.css
+  [NEW] the header text, levels for this project (ui.js), Blub model, credits card,
+    and the Level 1 + 2 controls (lights, material, texture)
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Project 3: Textured Model Viewer</title>
-  <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #26262b;
-                 font: 14px/1.4 system-ui, sans-serif; color: #eee; }
-    #canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-    #panel { position: absolute; top: 12px; left: 12px; padding: 10px 12px; min-width: 220px;
-             background: rgba(0, 0, 0, 0.55); border-radius: 6px; }
-    #panel label { display: block; margin-bottom: 6px; }
-    #panel .hint { margin-top: 8px; font-size: 12px; color: #bbb; }
-    #panel .credits { margin-top: 6px; max-width: 260px; font-size: 11px; color: #999; }
-    #panel .credits a { color: #9cf; }
-    #status { margin-top: 6px; font-size: 12px; color: #9cf; }
-    #error { position: absolute; inset: 0; margin: auto; width: min(560px, 90%); height: fit-content;
-             padding: 16px; background: #5a1d1d; border: 1px solid #c44; border-radius: 6px;
-             white-space: pre-wrap; font-family: ui-monospace, monospace; }
-  </style>
+  <title>Graphics-BLINK: A Festival of Light</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="canvas"></canvas>
-
-  <div id="panel">
-    <label>
-      Model
-      <select id="model-select">
-        <option value="spot" selected>Spot the cow</option>
-        <option value="teapot">Utah teapot</option>
-      </select>
-    </label>
-    <button id="reset-view" type="button">Reset view</button>
-    <div id="status"></div>
-    <div class="hint">Drag: orbit · Shift/right-drag: pan · Wheel: zoom · R: reset</div>
-    <div class="credits">
-      Spot: Keenan Crane, public domain
-      (<a href="https://www.cs.cmu.edu/~kmcrane/Projects/ModelRepository/" target="_blank" rel="noopener">model repository</a>).<br>
-      Teapot and bricks: Univ. of Utah
-      <a href="https://graphics.cs.utah.edu/courses/cs4600/fall2026/?prj=4" target="_blank" rel="noopener">CS 4600</a>
-      (Cem Yuksel); Martin Newell's 1975 Utah teapot.
+  <!-- header: title, name, project info -->
+  <header class="site-header">
+    <div class="title-block">
+      <h1>Graphics-BLINK <span>· A Festival of Light</span></h1>
+      <p class="byline">Clare Hooper · Intro to Computer Graphics · Project 3</p>
     </div>
+    <p class="about">
+      A light, color and texture show on a 3D model, written with WebGL2 shaders.
+      <strong>Pick a level on the left</strong>, then open <strong>Controls</strong> to change it.
+      <strong>Level 1 + 2</strong> lets you change the lights, material and textures. Drag to orbit · Shift/right-drag to pan · scroll to zoom · R resets the view.
+    </p>
+  </header>
 
-    <!-- TODO (UI controls): add inputs for your light settings here. -->
-  </div>
+  <main class="layout">
+    <!-- level menu on the left (ui.js adds the buttons) -->
+    <nav id="tabs" class="sidebar" aria-label="Project levels">
+      <h2 class="sidebar-title">Levels</h2>
+    </nav>
 
-  <div id="error" hidden></div>
+    <!-- the 3d view -->
+    <section class="viewport">
+      <canvas id="canvas"></canvas>
+      <div id="status" class="hud"></div>
+      <p class="hint">Drag to orbit · Shift-drag to pan · scroll to zoom · R to reset</p>
+      <div id="error" hidden></div>
+    </section>
+
+    <!-- side panel: explanation + controls -->
+    <aside class="panel">
+      <div id="level-info" class="level-info"></div>
+
+      <!-- button to show / hide the controls -->
+      <button type="button" id="toggle-controls" class="controls-toggle" aria-expanded="true" aria-controls="controls">
+        <span>Controls</span><span class="chevron" aria-hidden="true"></span>
+      </button>
+
+      <div class="controls" id="controls">
+        <!-- model (not on level 4, which has its own building) -->
+        <div data-levels="0 1 3">
+        <h3>Model</h3>
+        <label class="ctl">
+          <span>Model</span>
+          <select id="model-select">
+            <option value="spot" selected>Spot the cow</option>
+            <option value="blub">Blub the fish</option>
+            <option value="teapot">Utah teapot</option>
+          </select>
+        </label>
+        </div>
+
+        <!-- ============ level 1 + 2: lights, material, texture ============
+             every input with data-key="x" reads/writes state.x in ui.js,
+             and <output data-out="x"> shows its value -->
+        <div data-levels="1">
+          <!-- ambient -->
+          <h3>Ambient light</h3>
+          <label class="ctl color"><input type="color" data-key="ambientColor"> <span>Color</span></label>
+          <label class="ctl">
+            <span>Strength <output data-out="ambientStrength"></output></span>
+            <input type="range" data-key="ambientStrength" min="0" max="1" step="0.01">
+          </label>
+
+          <!-- directional -->
+          <h3>Directional light (sun)</h3>
+          <label class="ctl check"><input type="checkbox" data-key="dirOn"> <span>On</span></label>
+          <label class="ctl color"><input type="color" data-key="dirColor"> <span>Color</span></label>
+          <label class="ctl">
+            <span>Intensity <output data-out="dirIntensity"></output></span>
+            <input type="range" data-key="dirIntensity" min="0" max="3" step="0.05">
+          </label>
+          <label class="ctl">
+            <span>Angle around <output data-out="dirAzimuth"></output></span>
+            <input type="range" data-key="dirAzimuth" min="0" max="360" step="1">
+          </label>
+          <label class="ctl">
+            <span>Angle up <output data-out="dirElevation"></output></span>
+            <input type="range" data-key="dirElevation" min="-90" max="90" step="1">
+          </label>
+
+          <!-- point lights (ui.js adds a group of rows per light into #point-lights) -->
+          <h3>Point lights</h3>
+          <label class="ctl">
+            <span>Number of point lights <output data-out="pointCount"></output></span>
+            <input type="range" data-key="pointCount" min="0" max="3" step="1">
+          </label>
+          <label class="ctl check"><input type="checkbox" data-key="orbitLights"> <span>Orbit the lights around the model</span></label>
+          <label class="ctl">
+            <span>Orbit speed <output data-out="orbitSpeed"></output></span>
+            <input type="range" data-key="orbitSpeed" min="5" max="180" step="5">
+          </label>
+          <div id="point-lights"></div>
+
+          <!-- spotlight -->
+          <h3>Spotlight</h3>
+          <label class="ctl check"><input type="checkbox" data-key="spotOn"> <span>On (aims at the model)</span></label>
+          <label class="ctl color"><input type="color" data-key="spotColor"> <span>Color</span></label>
+          <label class="ctl">
+            <span>Intensity <output data-out="spotIntensity"></output></span>
+            <input type="range" data-key="spotIntensity" min="0" max="8" step="0.1">
+          </label>
+          <label class="ctl">
+            <span>Cone angle <output data-out="spotAngle"></output></span>
+            <input type="range" data-key="spotAngle" min="3" max="60" step="1">
+          </label>
+          <label class="ctl">
+            <span>Edge softness <output data-out="spotSoftness"></output></span>
+            <input type="range" data-key="spotSoftness" min="0" max="1" step="0.05">
+          </label>
+          <label class="ctl">
+            <span>Angle around <output data-out="spotAzimuth"></output></span>
+            <input type="range" data-key="spotAzimuth" min="0" max="360" step="1">
+          </label>
+          <label class="ctl">
+            <span>Height <output data-out="spotHeight"></output></span>
+            <input type="range" data-key="spotHeight" min="-2.5" max="2.5" step="0.05">
+          </label>
+          <label class="ctl">
+            <span>Distance <output data-out="spotDistance"></output></span>
+            <input type="range" data-key="spotDistance" min="1" max="5" step="0.05">
+          </label>
+
+          <!-- material -->
+          <h3>Material</h3>
+          <label class="ctl">
+            <span>Preset</span>
+            <select data-key="materialPreset">
+              <option value="matte">Matte (clay)</option>
+              <option value="plastic">Plastic</option>
+              <option value="glossy">Glossy (ceramic)</option>
+              <option value="metal">Metal</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <label class="ctl">
+            <span>Diffuse (matte light) <output data-out="diffuse"></output></span>
+            <input type="range" data-key="diffuse" min="0" max="1" step="0.01">
+          </label>
+          <label class="ctl">
+            <span>Specular (highlight) <output data-out="specular"></output></span>
+            <input type="range" data-key="specular" min="0" max="1.5" step="0.01">
+          </label>
+          <label class="ctl">
+            <span>Shininess <output data-out="shininess"></output></span>
+            <input type="range" data-key="shininess" min="1" max="256" step="1">
+          </label>
+          <label class="ctl check"><input type="checkbox" data-key="metallic"> <span>Metallic (colored highlight)</span></label>
+          <label class="ctl">
+            <span>Lighting model</span>
+            <select data-key="lightingModel">
+              <option value="blinn">Blinn-Phong (halfway vector)</option>
+              <option value="phong">Phong (reflection vector)</option>
+            </select>
+          </label>
+
+          <!-- texture -->
+          <h3>Texture</h3>
+          <label class="ctl check"><input type="checkbox" data-key="useTexture"> <span>Use texture</span></label>
+          <label class="ctl color"><input type="color" data-key="baseColor"> <span>Color when texture is off</span></label>
+          <label class="ctl">
+            <span>Texture A</span>
+            <select data-key="textureA">
+              <option value="model">Model's own texture</option>
+              <option value="bricks">Bricks</option>
+              <option value="heat">Heat-map photo</option>
+              <option value="checker">Checkerboard</option>
+              <option value="stripes">Rainbow stripes</option>
+              <option value="upload" disabled>Your upload</option>
+            </select>
+          </label>
+          <label class="ctl">
+            <span>Texture B</span>
+            <select data-key="textureB">
+              <option value="model">Model's own texture</option>
+              <option value="bricks">Bricks</option>
+              <option value="heat">Heat-map photo</option>
+              <option value="checker">Checkerboard</option>
+              <option value="stripes">Rainbow stripes</option>
+              <option value="upload" disabled>Your upload</option>
+            </select>
+          </label>
+          <label class="ctl">
+            <span>Blend A → B <output data-out="textureBlend"></output></span>
+            <input type="range" data-key="textureBlend" min="0" max="1" step="0.01">
+          </label>
+          <label class="ctl">
+            <span>Repeat <output data-out="textureScale"></output></span>
+            <input type="range" data-key="textureScale" min="1" max="8" step="1">
+          </label>
+          <label class="ctl file">
+            <span>Upload your own texture (becomes texture B)</span>
+            <input type="file" id="texture-upload" accept="image/*">
+          </label>
+
+          <h3>View</h3>
+          <label class="ctl check"><input type="checkbox" data-key="showLights"> <span>Show light positions</span></label>
+          <div class="ctl">
+            <button type="button" id="reset-lighting">Reset lights, material + texture</button>
+          </div>
+        </div>
+
+        <!-- ============ level 3: weird shaders (weird.js) ============
+             the rows with data-effect="x" only show when effect x is picked -->
+        <div data-levels="3">
+          <h3>Effect</h3>
+          <label class="ctl">
+            <span>Shader</span>
+            <select data-key="weirdEffect">
+              <option value="dark">Paint the dark</option>
+              <option value="nearest">Nearest corner</option>
+              <option value="bands">Barycentric bands</option>
+              <option value="split">Split lights</option>
+            </select>
+          </label>
+          <label class="ctl">
+            <span>Light angle <output data-out="weirdLightAngle"></output></span>
+            <input type="range" data-key="weirdLightAngle" min="0" max="360" step="1">
+          </label>
+          <label class="ctl check"><input type="checkbox" data-key="weirdLightSpin"> <span>Spin the light</span></label>
+
+          <div data-effect="dark">
+            <h3>Paint the dark</h3>
+            <label class="ctl color"><input type="color" data-key="darkColor"> <span>Paint color</span></label>
+            <label class="ctl">
+              <span>Darkness cutoff <output data-out="darkThreshold"></output></span>
+              <input type="range" data-key="darkThreshold" min="0" max="0.8" step="0.01">
+            </label>
+          </div>
+
+          <div data-effect="nearest">
+            <h3>Nearest corner</h3>
+            <label class="ctl">
+              <span>Corner colors</span>
+              <select data-key="cornerColors">
+                <option value="texture">From the texture</option>
+                <option value="random">Random rainbow</option>
+              </select>
+            </label>
+            <label class="ctl">
+              <span>Sharpness (1 = smooth) <output data-out="sharpness"></output></span>
+              <input type="range" data-key="sharpness" min="1" max="40" step="1">
+            </label>
+          </div>
+
+          <div data-effect="bands">
+            <h3>Barycentric bands</h3>
+            <label class="ctl color"><input type="color" data-key="lineColor"> <span>Line color</span></label>
+            <label class="ctl">
+              <span>Line width <output data-out="lineWidth"></output></span>
+              <input type="range" data-key="lineWidth" min="0" max="0.5" step="0.01">
+            </label>
+            <label class="ctl color"><input type="color" data-key="ringColor"> <span>Ring color</span></label>
+            <label class="ctl">
+              <span>Rings <output data-out="ringCount"></output></span>
+              <input type="range" data-key="ringCount" min="0" max="8" step="1">
+            </label>
+            <label class="ctl check"><input type="checkbox" data-key="moveRings"> <span>Move the rings</span></label>
+          </div>
+
+          <div data-effect="split">
+            <h3>Split lights</h3>
+            <label class="ctl">
+              <span>Split by</span>
+              <select data-key="splitMode">
+                <option value="0">Left / right half</option>
+                <option value="1">Every other triangle</option>
+                <option value="2">Random triangles</option>
+              </select>
+            </label>
+            <label class="ctl color"><input type="color" data-key="splitColorA"> <span>Light A color (from the left)</span></label>
+            <label class="ctl color"><input type="color" data-key="splitColorB"> <span>Light B color (from the right)</span></label>
+          </div>
+        </div>
+
+        <!-- ============ level 4: the light show (show.js) ============ -->
+        <div data-levels="4">
+          <h3>Light show</h3>
+          <div class="ctl buttons">
+            <button type="button" id="show-play">Pause show</button>
+            <button type="button" id="show-restart">Start over</button>
+          </div>
+          <label class="ctl">
+            <span>Scene</span>
+            <select data-key="showScene">
+              <option value="auto">Auto: change every 16 beats</option>
+              <option value="0">1 · Floodlights</option>
+              <option value="1">2 · Split lights + scanner</option>
+              <option value="2">3 · Growing territory</option>
+              <option value="3">4 · Growing wireframe</option>
+              <option value="4">5 · Ripple</option>
+            </select>
+          </label>
+          <label class="ctl">
+            <span>Tempo <output data-out="bpm"></output></span>
+            <input type="range" data-key="bpm" min="60" max="180" step="1">
+          </label>
+
+          <h3>Music</h3>
+          <label class="ctl">
+            <span>Song</span>
+            <select id="song-select">
+              <option value="">No music (beat clock only)</option>
+            </select>
+          </label>
+          <label class="ctl file">
+            <span>Play your own song (set the tempo to match it)</span>
+            <input type="file" id="song-upload" accept="audio/*">
+          </label>
+
+          <h3>Interaction</h3>
+          <label class="ctl check"><input type="checkbox" data-key="flashlight"> <span>Mouse flashlight</span></label>
+          <label class="ctl check"><input type="checkbox" data-key="showOrbit"> <span>Slowly circle the tower</span></label>
+        </div>
+
+        <!-- camera (every level) -->
+        <h3>Camera</h3>
+        <div class="ctl">
+          <button type="button" id="reset-view">Reset view</button>
+        </div>
+      </div>
+
+      <!-- credits for models, textures and libraries -->
+      <div class="credits">
+        <h3>Credits</h3>
+        <p><b>Spot</b> and <b>Blub</b>: Keenan Crane, public domain
+          (<a href="https://www.cs.cmu.edu/~kmcrane/Projects/ModelRepository/" target="_blank" rel="noopener">Keenan's 3D Model Repository</a>).</p>
+        <p><b>Utah teapot</b> and bricks: Univ. of Utah
+          <a href="https://graphics.cs.utah.edu/courses/cs4600/fall2026/?prj=4" target="_blank" rel="noopener">CS 4600</a>
+          (Cem Yuksel); Martin Newell's 1975 teapot.</p>
+        <p><b>gl-matrix</b>: Brandon Jones &amp; Colin MacKenzie IV, MIT license.</p>
+        <p><b>Crosley Tower model</b>: from
+          <a href="https://www.printables.com/model/811090-uc-crosley-tower" target="_blank" rel="noopener">Printables (UC Crosley Tower)</a>.
+          <!-- TODO: add the author's name and the license from that page --></p>
+        <p><b>Growing territory, growing wireframe, ripple</b>: rules from the class example "Ways to Color a Cube".</p>
+        <p><b>Starter code</b>: course Project 3 sample (blink-p3-sample).</p>
+      </div>
+    </aside>
+  </main>
 
   <!-- gl-matrix is a classic script: it runs first and creates the global `glMatrix`.
        Module scripts (below) always run after classic scripts like this one. -->
   <script src="lib/gl-matrix-min.js"></script>
+  <script type="module" src="ui.js"></script>
   <script type="module" src="main.js"></script>
 </body>
 </html>
